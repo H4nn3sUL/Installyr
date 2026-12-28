@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Installyr</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div><h1>Installyr</h1><p>Local app inventory</p></div>
+        </div>
+        <div class="toolbar">
+          <label class="searchbox"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search apps…" autocomplete="off" /><kbd>Ctrl K</kbd></label>
+          <button class="button button-quiet" id="settings-button" title="Settings" aria-label="Settings">⚙</button>
+          <button class="button button-quiet" id="rescan-button"><span class="button-icon">↻</span> Fast Scan</button>
+          <button class="button button-quiet" id="full-scan-button"><span class="button-icon">⟳</span> Full Scan</button>
+          <button class="button button-quiet deep-scan-button" id="deep-scan-button" title="Requires Everything CLI (es.exe)" disabled><span class="button-icon">◎</span> Deep Scan (Everything)</button>
+          <button class="button button-primary" id="export-button"><span class="button-icon">⇩</span> Export</button>
+        </div>
+      </header>
+
+      <section class="overview" aria-label="Inventory summary">
+        <div class="summary-copy"><div class="eyebrow">YOUR SOFTWARE</div><h2>Installed apps</h2><p id="last-scan">Ready to scan this PC</p></div>
+        <div class="metrics"><div><strong id="metric-total">—</strong><span>tracked</span></div><i></i><div><strong id="metric-updates">—</strong><span>updates</span></div><i></i><div><strong id="metric-github">—</strong><span>GitHub linked</span></div></div>
+      </section>
+
+      <nav class="filters" aria-label="App filters">
+        <div class="filter-pills" id="filter-pills">
+          <button class="pill active" data-filter="all">All <span></span></button>
+          <button class="pill" data-filter="updates">Updates available <span></span></button>
+          <button class="pill" data-filter="github">Confirmed Repo <span></span></button>
+          <button class="pill" data-filter="candidates">Candidates <span></span></button>
+          <button class="pill" data-filter="non-github">Non-GitHub <span></span></button>
+          <button class="pill" data-filter="winget">WinGet <span></span></button>
+          <button class="pill" data-filter="portable">Portable <span></span></button>
+          <button class="pill" data-filter="discovered">Discovered <span></span></button>
+          <button class="pill" data-filter="ignored">Ignored <span></span></button>
+        </div>
+        <label class="show-filtered"><input type="checkbox" id="show-filtered" /> Show filtered</label>
+      </nav>
+
+      <section class="inventory-card" id="inventory-card">
+        <div class="table-head"><div class="table-title">Applications <span id="visible-count">0</span></div><div class="table-note" id="table-note">Sorted by name</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Application</th><th>Source</th><th>Version</th><th>Update status</th><th class="actions-heading">Actions</th></tr></thead>
+            <tbody id="app-rows"></tbody>
+          </table>
+          <div class="empty-state" id="empty-state" hidden><div class="empty-glyph">⌕</div><h3>No apps found</h3><p>Try another filter or run a fresh scan.</p></div>
+        </div>
+        <div class="table-footer"><span><b class="live-dot"></b><span id="footer-message">Inventory is local to this PC</span></span><span>Installyr keeps its state in %APPDATA%\Installyr</span></div>
+      </section>
+      <section class="inventory-card" id="discovered-card" hidden>
+        <div class="table-head"><div class="table-title">Discovered apps <span id="discovered-count">0</span></div><div class="table-note" id="discovered-note">Review each app before adding it to your inventory</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Application</th><th>Source</th><th>Version / Size</th><th>Review status</th><th class="actions-heading">Actions</th></tr></thead>
+            <tbody id="discovered-rows"></tbody>
+          </table>
+          <div class="empty-state" id="discovered-empty" hidden><div class="empty-glyph">◎</div><h3>No Everything discoveries yet</h3><p>Run a deep scan to find apps outside your configured folders.</p></div>
+        </div>
+        <div class="table-footer"><span><b class="live-dot"></b>Kept apps join the main inventory</span><span>Pending and ignored discoveries stay out of exports</span></div>
+      </section>
+      <div class="progress-line" id="progress-line" hidden><span></span></div>
+    </main>
+
+    <dialog id="settings-dialog" class="settings-dialog">
+      <form method="dialog" id="settings-form">
+        <div class="dialog-header"><div><div class="eyebrow">PREFERENCES</div><h2>Installyr settings</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+        <div class="settings-scroll">
+          <section class="settings-group">
+            <h3>GitHub &amp; updates</h3>
+            <label class="field-label" for="github-pat">Personal access token <small>Optional · saved locally in installyr-state.json</small></label>
+            <div class="inline-field"><input id="github-pat" type="password" autocomplete="off" placeholder="github_pat_…" /><button class="button button-quiet" id="check-rate" type="button">Check limits</button></div>
+            <div class="setting-note" id="rate-status">Rate limits have not been checked.</div>
+            <div class="setting-grid">
+              <label class="field-label" for="github-batch">Automatic match batch <small><span id="batch-value">15 apps per scan</span></small></label><input id="github-batch" type="range" min="1" max="100" step="1" />
+              <label class="field-label" for="github-confidence">Auto-link confidence <small><span id="confidence-value">78%</span></small></label><input id="github-confidence" type="range" min="45" max="98" step="1" />
+            </div>
+            <div class="settings-actions"><button class="button button-quiet" id="match-remaining" type="button">Match remaining on GitHub</button><button class="button button-quiet" id="clear-etags" type="button">Clear GitHub / ETag cache</button></div>
+            <label class="toggle-row"><input type="checkbox" id="seed-map-enabled" /> Use built-in app and repo seed map</label>
+            <label class="toggle-row"><input type="checkbox" id="community-manifest-enabled" /> Use cached community manifest index</label>
+            <div class="settings-actions"><button class="button button-quiet" id="refresh-manifest" type="button">Refresh manifest index</button></div>
+            <div class="setting-note" id="match-status">Medium-confidence matches appear as suggestions in the app list.</div>
+          </section>
+          <section class="settings-group">
+            <h3>Sources &amp; Everything (es.exe)</h3>
+            <div class="source-toggles">
+              <label><input type="checkbox" data-source="winget" /> WinGet</label><label><input type="checkbox" data-source="registry" /> Registry</label>
+              <label><input type="checkbox" data-source="portable" /> Portable folders</label><label><input type="checkbox" data-source="scoop" /> Scoop</label>
+              <label><input type="checkbox" data-source="choco" /> Chocolatey</label><label><input type="checkbox" data-source="cargo" /> Cargo</label>
+              <label><input type="checkbox" data-source="appx" /> Microsoft Store / Appx</label><label><input type="checkbox" data-source="everything" /> Everything deep scan</label>
+            </div>
+            <label class="field-label" for="scan-roots">Portable app folders <small>One folder per line</small></label><textarea id="scan-roots" rows="4" spellcheck="false"></textarea>
+            <div class="setting-grid"><label class="field-label" for="max-depth">Maximum folder depth</label><input id="max-depth" type="number" min="1" max="10" /><label class="field-label" for="everything-path">Custom es.exe path <small>Leave blank to auto-detect</small></label><input id="everything-path" type="text" spellcheck="false" placeholder="C:\Tools\es.exe" /></div>
+            <div class="setting-note" id="everything-detection-status">Everything CLI has not been checked.</div>
+          </section>
+          <section class="settings-group">
+            <h3>Filters &amp; toggles</h3>
+            <label class="field-label" for="blacklist">Blacklist <small>One phrase per line. Use /regex/ for a pattern.</small></label><textarea id="blacklist" rows="4" spellcheck="false" placeholder="Internal Tool&#10;/^Vendor Helper/"></textarea>
+            <label class="field-label" for="allowlist">Allowlist <small>Matching apps are always shown.</small></label><textarea id="allowlist" rows="3" spellcheck="false" placeholder="My trusted app"></textarea>
+            <label class="field-label" for="driver-allowlist">Driver / utility allowlist <small>Keep intentional hardware tools visible.</small></label><textarea id="driver-allowlist" rows="2" spellcheck="false" placeholder="OpenTabletDriver"></textarea>
+            <div class="source-toggles filter-toggles">
+              <label><input type="checkbox" id="hide-system-packages" /> Hide Windows / WinRT packages</label>
+              <label><input type="checkbox" id="hide-hardware-drivers" /> Hide hardware / OEM drivers</label>
+              <label><input type="checkbox" id="hide-dev-runtimes" /> Hide dev runtimes / SDKs</label>
+            </div>
+            <label class="toggle-row"><input type="checkbox" id="include-appx" /> Include Microsoft Store / Appx apps</label>
+            <div class="settings-actions"><button class="button button-quiet" id="reset-filters" type="button">Reset filters to defaults</button></div>
+          </section>
+          <section class="settings-group">
+            <h3>Performance &amp; icons</h3>
+            <label class="setting-note">Fast Scan reads cached icons. Full Scan extracts icons for changed or uncached files in the background.</label>
+            <div class="setting-grid"><label class="field-label" for="row-density">Row density</label><select id="row-density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></div>
+            <label class="toggle-row"><input type="checkbox" id="show-icons-setting" /> Show native app icons</label>
+            <div class="settings-actions"><button class="button button-quiet" id="clear-icons" type="button">Clear icon cache</button></div>
+          </section>
+          <section class="settings-group">
+            <h3>Export</h3>
+            <div class="setting-grid"><label class="field-label" for="export-folder">Default export folder</label><input id="export-folder" type="text" spellcheck="false" placeholder="Documents\Installyr" /></div>
+            <div class="export-formats"><span>Export formats</span><label><input type="checkbox" id="export-json" /> JSON</label><label><input type="checkbox" id="export-markdown" /> Markdown</label><label><input type="checkbox" id="export-csv" /> CSV</label></div>
+          </section>
+        </div>
+        <div class="dialog-actions"><button class="button button-quiet" value="cancel">Cancel</button><button class="button button-primary" id="save-settings" type="button">Save settings</button></div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
+

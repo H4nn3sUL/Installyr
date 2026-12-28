@@ -1,0 +1,38 @@
+# Rust / Tauri build output
+/target/
+/src-tauri/target/
+/dist/
+/node_modules/
+/src-tauri/.tauri/
+/src-tauri/gen/schemas/
+
+# Local deliverables and scratch work
+/outputs/
+/work/
+
+# Local app state, caches, and credentials
+appvault-state.json
+appvault-state.json.tmp
+installyr-state.json
+installyr-state.json.tmp
+*.pat
+*.token
+*.secret
+github-token*
+.env
+.env.*
+!.env.example
+secrets.*
+**/AppVault/icons/
+**/Installyr/icons/
+**/Installyr/cache/
+
+# Logs, dumps, and editor/OS files
+*.log
+/logs/
+*.dmp
+*.stackdump
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
